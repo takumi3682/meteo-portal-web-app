@@ -3,3 +3,4 @@ libproj-dev
 proj-data
 proj-bin
 libeccodes-dev
+fonts-ipafont-gothic
