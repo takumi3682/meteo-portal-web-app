@@ -74,11 +74,11 @@ with st.sidebar:
     init_date = st.date_input(
         "初期日 (UTC)",
         value=default_date,
-        min_value=dt.date(2018, 1, 1),
+        min_value=dt.date(2006, 1, 1),   # RISH のMSMアーカイブ開始時期
         max_value=dt.datetime.now(dt.timezone.utc).date(),
     )
 
-    # 4. 初期時刻 (UTC) & 予報時間 (FT)
+# 4. 初期時刻 (UTC) & 予報時間 (FT)
     if model_type == "GSM":
         init_hour = st.radio(
             "初期時刻 (UTC)",
@@ -103,11 +103,12 @@ with st.sidebar:
             options=["00", "03", "06", "09", "12", "15", "18", "21"],
             index=0,
         )
+        max_msm_ft = 39 if init_date < dt.date(2019, 3, 1) else 78
         fcst_hours = st.slider(
             "予報時間 FT (時間)",
             min_value=0,
-            max_value=78,
-            value=24,
+            max_value=max_msm_ft,
+            value=min(24, max_msm_ft),
             step=3,
         )
         extent_dict = MSM_EXTENTS
@@ -255,10 +256,14 @@ try:
         proj_name = "ポーラーステレオ図法" if req_model == "GSM" else "ランベルト正角円錐図法"
 
         if req_surf:
-            prcp_span = "前6時間降水量" if req_model == "GSM" else "前1時間降水量"
+            if req_ft == 0:
+                lower_desc = "海面更正気圧（H/L）※初期値 (FT=0) のため降水量なし"
+            else:
+                prcp_span = "前6時間降水量" if req_model == "GSM" else "前1時間降水量"
+                lower_desc = f"海面更正気圧（H/L）＋ {prcp_span} [mm]"
             detail_lines = f"""
             - **上段**: 地上10m風（矢羽・流線 [kt]）
-            - **下段**: 海面更正気圧（H/L）＋ {prcp_span} [mm]
+            - **下段**: {lower_desc}
             """
             file_prefix = f"{req_model.lower()}_sfc"
         else:
